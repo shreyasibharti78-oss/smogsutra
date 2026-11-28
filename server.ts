@@ -10,10 +10,10 @@ import express, { type Request, type Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import { insightCache, hashPayload, pruneCache } from './server/cache';
+import { insightCache, getCachedEntry, hashPayload, pruneCache } from './server/cache';
 import { validateZone, validatePersona, sanitizeText } from './server/validators';
 import { helmetMiddleware, corsMiddleware, aiRateLimiter, safeErrorHandler } from './server/middleware';
-import { getAiRoutineInsights, getEmergencyAdvisoryText } from './server/aiService';
+import { getAiRoutineInsightsWithMeta, getEmergencyAdvisoryResult } from './server/aiService';
 
 dotenv.config();
 
@@ -51,14 +51,18 @@ app.post('/api/routine-insights', aiRateLimiter, async (req: Request, res: Respo
   const cleanLang = sanitizeText(language, 10) || 'en';
   const cacheKey = hashPayload({ personaId: persona.id, zoneId: zone.zoneId, aqi: zone.aqi, cleanLang });
 
-  if (insightCache.has(cacheKey)) {
-    return res.status(200).json(insightCache.get(cacheKey)!.data);
+  const cachedEntry = getCachedEntry(cacheKey);
+  if (cachedEntry) {
+    const cachedPlan = cachedEntry.data as Record<string, unknown>;
+    return res.status(200).json({ ...cachedPlan, cached: true });
   }
 
-  const result = await getAiRoutineInsights(persona, zone, cleanLang);
-  pruneCache();
-  insightCache.set(cacheKey, { data: result, cachedAt: Date.now() });
-  return res.status(200).json(result);
+  const { plan, fallbackUsed } = await getAiRoutineInsightsWithMeta(persona, zone, cleanLang);
+  if (!fallbackUsed) {
+    pruneCache();
+    insightCache.set(cacheKey, { data: plan, cachedAt: Date.now() });
+  }
+  return res.status(200).json(plan);
 });
 
 // 4. Emergency Advisory Endpoint
@@ -71,14 +75,21 @@ app.post('/api/emergency-advisory', aiRateLimiter, async (req: Request, res: Res
   const cleanLang = sanitizeText(language, 10) || 'en';
   const cacheKey = hashPayload({ type: 'advisory', zoneId: zone.zoneId, aqi: zone.aqi, cleanLang });
 
-  if (insightCache.has(cacheKey)) {
-    return res.status(200).json({ advisory: insightCache.get(cacheKey)!.data });
+  const cachedEntry = getCachedEntry(cacheKey);
+  if (cachedEntry) {
+    const cached = cachedEntry.data as { advisory: string; source: 'gemini' | 'heuristic' };
+    return res.status(200).json({ ...cached, cached: true });
   }
 
-  const advisory = await getEmergencyAdvisoryText(zone, cleanLang);
-  pruneCache();
-  insightCache.set(cacheKey, { data: advisory, cachedAt: Date.now() });
-  return res.status(200).json({ advisory });
+  const result = await getEmergencyAdvisoryResult(zone, cleanLang);
+  if (!result.fallbackUsed) {
+    pruneCache();
+    insightCache.set(cacheKey, {
+      data: { advisory: result.advisory, source: result.source },
+      cachedAt: Date.now(),
+    });
+  }
+  return res.status(200).json({ advisory: result.advisory, source: result.source, cached: false });
 });
 
 // 5. Static Assets & Express 5 Named Splat Fallback
@@ -88,7 +99,7 @@ app.use(express.static(distPath));
 app.get('*splat', (_req: Request, res: Response) => {
   res.sendFile(path.join(distPath, 'index.html'), (err) => {
     if (err) {
-      res.status(200).send('AeroGuard AI Backend Running. Build frontend with `npm run build` to serve SPA.');
+      res.status(200).send('SmogSutra Backend Running. Build frontend with `npm run build` to serve SPA.');
     }
   });
 });
@@ -99,7 +110,7 @@ app.use(safeErrorHandler);
 // 7. Server Listener
 if (process.env.NODE_ENV !== 'test') {
   app.listen(PORT, () => {
-    console.log(`[AeroGuard AI] Backend listening on port ${PORT}`);
+    console.log(`[SmogSutra] Backend listening on port ${PORT}`);
   });
 }
 

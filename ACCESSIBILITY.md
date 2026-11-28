@@ -23,14 +23,14 @@ The DOM tree is organized into semantic HTML5 landmark tags with descriptive `ar
 
 ```text
 ┌────────────────────────────────────────────────────────┐
-│ <header aria-label="AeroGuard AI application header">   │
+│ <header aria-label="SmogSutra application header">     │
 │   <nav aria-label="Main application tabs">             │
 │     <div role="tablist"> ... </div>                    │
 │   </nav>                                               │
 │ </header>                                              │
 ├────────────────────────────────────────────────────────┤
 │ <div role="alert" aria-live="assertive">               │
-│   <!-- Emergency Smog Alert Banner Overlay -->         │
+│   <!-- Inline Non-Occluding Emergency Smog Alerts -->  │
 │ </div>                                                 │
 ├────────────────────────────────────────────────────────┤
 │ <main id="main-content" role="tabpanel" tabIndex="-1"> │
@@ -156,6 +156,6 @@ All user inputs (room floor area, CADR rating, transit waypoint selects, languag
 
 ## 7. Contrast Ratios & Multilingual RTL Support
 
-- **Contrast Compliance:** All text tokens exceed the minimum **4.5:1** contrast ratio against `#020817` and card surfaces (`#0f172a`).
+- **Contrast Compliance:** All text tokens exceed the minimum **4.5:1** contrast ratio (`#13201D` deep pine ink and `#4B5B56` muted ink against `#F6F4EF` alabaster and `#FFFFFF` card surfaces), with a dedicated High Contrast mode toggle.
 - **Color Independence:** Status indicators never rely on color alone. Hex color codes are always accompanied by textual status labels (`Good`, `Moderate`, `Hazardous`) and emoji badges (`🚨`, `⚠️`, `✅`).
 - **Multilingual RTL Layout:** When Arabic (`ar`) is selected, `document.documentElement` dynamically switches to `dir="rtl"` and applies `.font-arabic`, repositioning layout flow and text alignment.

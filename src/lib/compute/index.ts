@@ -9,3 +9,4 @@ export * from './cadrCalculations';
 export * from './commuteDose';
 export * from './dijkstraRouter';
 export * from './meteorology';
+export * from './routine';

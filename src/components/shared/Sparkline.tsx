@@ -16,13 +16,13 @@ interface SparklineProps {
 
 export const Sparkline = memo(function Sparkline({
   values,
-  color = '#10b981',
+  color = '#0F766E',
   width = 160,
   height = 36,
   label = 'Trend sparkline',
 }: SparklineProps) {
   if (!values || values.length === 0) {
-    return <span className="text-xs text-slate-500">No telemetry data</span>;
+    return <span className="text-xs text-[#4B5B56]">No telemetry data</span>;
   }
 
   const max = Math.max(...values, 1);
@@ -41,11 +41,9 @@ export const Sparkline = memo(function Sparkline({
 
   return (
     <div className="relative inline-flex items-center">
-      {/* Screen-reader only twin representation */}
       <span className="sr-only">
         {label}: values ranging from {min} to {max}, latest reading {values[values.length - 1]}
       </span>
-      {/* Visual SVG marked aria-hidden */}
       <svg
         viewBox={`0 0 ${width} ${height}`}
         aria-hidden="true"
@@ -57,7 +55,7 @@ export const Sparkline = memo(function Sparkline({
           d={d}
           fill="none"
           stroke={color}
-          strokeWidth={2}
+          strokeWidth={2.25}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -66,7 +64,7 @@ export const Sparkline = memo(function Sparkline({
             key={i}
             cx={p.x}
             cy={p.y}
-            r={i === points.length - 1 ? 3 : 2}
+            r={i === points.length - 1 ? 3.2 : 2}
             fill={color}
           />
         ))}

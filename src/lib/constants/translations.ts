@@ -5,8 +5,8 @@
 
 export const TRANSLATIONS: Record<string, Record<string, string>> = {
   en: {
-    appTitle: 'AeroGuard AI',
-    appSubtitle: 'Urban Air Quality & Smog Public Health Assistant',
+    appTitle: 'SmogSutra',
+    appSubtitle: 'Household Air Quality & Winter Smog Resilience',
     tabDashboard: 'Air Telemetry',
     tabRoutine: 'Routine Optimizer',
     tabTransit: 'Low-Emission Transit',
@@ -28,8 +28,8 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     pledged: 'Pledged Active',
   },
   hi: {
-    appTitle: 'एरो-गार्ड एआई',
-    appSubtitle: 'शहरी वायु गुणवत्ता एवं स्मॉग सार्वजनिक स्वास्थ्य सहायक',
+    appTitle: 'स्मॉगसूत्र',
+    appSubtitle: 'शहरी वायु गुणवत्ता एवं शीतकालीन स्मॉग गृह सहायक',
     tabDashboard: 'वायु टेलीमेट्री',
     tabRoutine: 'दैनिक रूटीन अनुकूलक',
     tabTransit: 'कम-उत्सर्जन आवागमन',
@@ -51,8 +51,8 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     pledged: 'सक्रिय प्रतिज्ञा',
   },
   ar: {
-    appTitle: 'إيروجارد للذكاء الاصطناعي',
-    appSubtitle: 'مساعد جودة الهواء الحضري والصحة العامة في مواجهة الضباب الدخاني',
+    appTitle: 'سموغ سوترا',
+    appSubtitle: 'مساعد جودة الهواء المنزلي ومواجهة الضباب الدخاني الشتوي',
     tabDashboard: 'بيانات الهواء',
     tabRoutine: 'جدول الروتين اليومي',
     tabTransit: 'التنقل منخفض الانبعاثات',
@@ -74,8 +74,8 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     pledged: 'مشارك بالتعهد',
   },
   es: {
-    appTitle: 'AeroGuard AI',
-    appSubtitle: 'Asistente de Calidad del Aire Urbano y Resiliencia ante el Esmog',
+    appTitle: 'SmogSutra',
+    appSubtitle: 'Asistente de Calidad del Aire y Resiliencia al Esmog Invernal',
     tabDashboard: 'Telemetría del Aire',
     tabRoutine: 'Optimizador de Rutina',
     tabTransit: 'Tránsito de Bajas Emisiones',

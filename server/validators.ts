@@ -13,6 +13,20 @@ export function sanitizeText(text: unknown, maxLen = 2000): string {
   return text.replace(controlCharPattern, '').trim().slice(0, maxLen);
 }
 
+/**
+ * Strips HTML tags, markdown emphasis, and control characters from LLM prose.
+ */
+export function sanitizeProse(text: unknown, maxLen = 900): string {
+  const cleaned = sanitizeText(text, maxLen * 2);
+  if (!cleaned) return '';
+  return cleaned
+    .replace(/<[^>]*>/g, '')
+    .replace(/[`*_#]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
 export interface ValidatedZone {
   zoneId: string;
   zoneName: string;

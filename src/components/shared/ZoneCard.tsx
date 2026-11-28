@@ -1,7 +1,6 @@
 // ============================================================
 // src/components/shared/ZoneCard.tsx
-// Memoized urban zone status card with AQI badge & inversion indicators
-// Per CODING_CONVENTIONS.md §4 & ACCESSIBILITY.md §7
+// Editorial urban zone status card with high-contrast AQI badge
 // ============================================================
 
 import { memo } from 'react';
@@ -27,45 +26,44 @@ export const ZoneCard = memo(function ZoneCard({
       aria-label={`${zone.zoneName} air quality status`}
       className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-all ${
         isSelected
-          ? 'bg-slate-900/90 border-emerald-500 shadow-lg shadow-emerald-950/40'
-          : 'bg-slate-900/60 border-slate-700/50 hover:border-slate-600'
+          ? 'bg-white border-[#0F766E] ring-2 ring-[#0F766E]/25 shadow-md'
+          : 'bg-white border-[#DCD6CA] hover:border-[#0F766E]/50 shadow-xs'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="font-bold text-white text-sm leading-snug">{zone.zoneName}</h3>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Primary: <span className="text-slate-200 font-semibold">{zone.dominantPollutant}</span>
+          <h3 className="font-bold text-[#13201D] text-sm leading-snug">{zone.zoneName}</h3>
+          <p className="text-xs text-[#4B5B56] mt-0.5">
+            Primary: <span className="text-[#13201D] font-semibold">{zone.dominantPollutant}</span>
           </p>
         </div>
         <div
-          className="px-2.5 py-1 rounded-xl text-xs font-black text-white flex items-center gap-1 shadow-inner"
-          style={{ backgroundColor: `${aqiColor}25`, borderColor: aqiColor, borderWidth: '1px' }}
+          className="shrink-0 px-2.5 py-1 rounded-xl text-xs font-black text-white flex items-center gap-1.5 shadow-xs"
+          style={{ backgroundColor: aqiColor }}
         >
-          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: aqiColor }} aria-hidden="true" />
           <span>AQI {zone.aqi}</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 text-center text-xs py-2 px-3 bg-slate-800/40 rounded-xl border border-slate-700/30">
+      <div className="grid grid-cols-3 gap-2 text-center text-xs py-2 px-2.5 bg-[#F6F4EF] rounded-xl border border-[#E5E0D5]">
         <div>
-          <div className="text-slate-400 text-[10px] uppercase">PM2.5</div>
-          <div className="font-bold text-slate-100">{zone.pm25} µg</div>
+          <div className="text-[#4B5B56] text-[10px] uppercase font-semibold">PM2.5</div>
+          <div className="font-bold text-[#13201D]">{zone.pm25} µg</div>
         </div>
         <div>
-          <div className="text-slate-400 text-[10px] uppercase">Wind</div>
-          <div className="font-bold text-slate-100">{zone.windSpeedKmh} km/h</div>
+          <div className="text-[#4B5B56] text-[10px] uppercase font-semibold">Wind</div>
+          <div className="font-bold text-[#13201D]">{zone.windSpeedKmh} km/h</div>
         </div>
         <div>
-          <div className="text-slate-400 text-[10px] uppercase">Temp</div>
-          <div className="font-bold text-slate-100">{zone.temperatureC}°C</div>
+          <div className="text-[#4B5B56] text-[10px] uppercase font-semibold">Temp</div>
+          <div className="font-bold text-[#13201D]">{zone.temperatureC}°C</div>
         </div>
       </div>
 
       {zone.inversionRisk && (
-        <div className="flex items-center gap-1.5 text-xs text-amber-400 bg-amber-950/40 px-2.5 py-1 rounded-lg border border-amber-800/50">
+        <div className="flex items-center gap-1.5 text-xs text-amber-900 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-300">
           <span aria-hidden="true">⚠️</span>
-          <span className="font-medium">Atmospheric Inversion Trap</span>
+          <span className="font-semibold">Inversion Trap Active</span>
         </div>
       )}
 
@@ -73,13 +71,13 @@ export const ZoneCard = memo(function ZoneCard({
         type="button"
         onClick={() => onSelect(zone.zoneId)}
         aria-pressed={isSelected}
-        className={`w-full py-2 rounded-xl text-xs font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+        className={`w-full py-2 rounded-xl text-xs font-bold transition-all focus:outline-none focus:ring-2 focus:ring-[#0F766E] ${
           isSelected
-            ? 'bg-emerald-600 text-white shadow-md shadow-emerald-900/30'
-            : 'bg-slate-800 text-slate-300 hover:bg-slate-700/80 hover:text-white'
+            ? 'bg-[#0F766E] text-white'
+            : 'bg-[#EFECE5] text-[#13201D] hover:bg-[#E2DDD3]'
         }`}
       >
-        {isSelected ? 'Active Telemetry' : 'Switch Telemetry'}
+        {isSelected ? 'Active Sector' : 'Inspect Sector'}
       </button>
     </div>
   );

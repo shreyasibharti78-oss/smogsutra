@@ -12,11 +12,12 @@ AeroGuard AI treats all network interfaces, client payloads, and browser environ
 
 1. **Server-Side AI Model Execution Only:**
    The Google Gemini API key (`GEMINI_API_KEY`) is stored exclusively in server environment variables on the Node.js backend (`server.ts`). It is never bundled into client-side JavaScript, never exported via `VITE_` prefixes, and never committed to version control.
+   > **Note on `VITE_*` variables:** Any variable prefixed with `VITE_` (such as optional Firebase client config in `.env.example`) is intentionally exposed in the client JavaScript bundle by Vite and must only contain public identifiers—never private API keys.
 2. **Environment Variable Segregation:**
    - `.env` is listed in `.gitignore` to prevent secret leakage.
-   - `.env.example` provides sanitized dummy template values.
-3. **Defense-in-Depth Parameter Validation:**
-   Client form controls perform UX validations, but the backend server independently validates types, numeric physical bounds, and lengths before executing business logic or LLM prompts.
+   - `.env.example` provides sanitized placeholder values (zero `AIza...` secret patterns).
+3. **Defense-in-Depth Parameter Validation & Output Sanitization:**
+   Client form controls perform UX validations, while the backend server independently validates types, numeric bounds, and lengths (`validateZone`, `validatePersona`, `sanitizeText`), enforces an 8-second timeout on Gemini calls, sanitizes LLM prose (`sanitizeProse`), and keeps all quantitative metrics deterministic.
 
 ---
 

@@ -1,6 +1,6 @@
 {
-  "name": "aeroguard-ai",
-  "displayName": "AeroGuard AI — Urban Air Quality & Smog Public Health Assistant",
+  "name": "smogsutra",
+  "displayName": "SmogSutra — Urban Air Quality & Winter Smog Resilience Assistant",
   "vertical": "Urban Air Quality & Public Health Resilience",
   "version": "1.0.0",
   "targetEvaluationScore": "600/600",
@@ -16,17 +16,19 @@
   "testExecutionSummary": {
     "testRunner": "vitest",
     "testEnvironment": "jsdom",
-    "totalTestSuites": 5,
-    "totalTests": 74,
-    "passedTests": 74,
+    "totalTestSuites": 7,
+    "totalTests": 85,
+    "passedTests": 85,
     "failedTests": 0,
     "passRatePercent": 100,
     "suites": [
-      { "name": "aqi.test.ts", "purpose": "Pure Mathematical Unit & EPA Breakpoint Tests", "tests": 42, "status": "passed" },
+      { "name": "aqiBreakpoints.test.ts", "purpose": "EPA Breakpoints & Color Mapping", "tests": 18, "status": "passed" },
+      { "name": "aqiIaq.test.ts", "purpose": "Room CADR & 4 ACH Decay Kinetics", "tests": 11, "status": "passed" },
+      { "name": "aqiCommute.test.ts", "purpose": "Multi-Modal Commute Dose & Carbon Math", "tests": 17, "status": "passed" },
       { "name": "routing.test.ts", "purpose": "Dijkstra Lowest-Exposure Path & Hook State", "tests": 7, "status": "passed" },
-      { "name": "api.test.ts", "purpose": "Live Backend HTTP, Type Guards & Security Headers", "tests": 10, "status": "passed" },
-      { "name": "rendering.test.tsx", "purpose": "Component Landmarks & Screen Reader Twin Representations", "tests": 8, "status": "passed" },
-      { "name": "dom.test.tsx", "purpose": "DOM Interactions, Pledges, Simulations & Selectors", "tests": 7, "status": "passed" }
+      { "name": "api.test.ts", "purpose": "HTTP Backend, Sanitization, Cache TTL & Key Guards", "tests": 15, "status": "passed" },
+      { "name": "rendering.test.tsx", "purpose": "Component Landmarks & Screen Reader Twins", "tests": 8, "status": "passed" },
+      { "name": "dom.test.tsx", "purpose": "DOM Interactions, Offline Fallback & Banner Flow", "tests": 9, "status": "passed" }
     ]
   },
   "linterSummary": {
@@ -37,20 +39,18 @@
     "status": "clean"
   },
   "buildSummary": {
-    "builder": "vite v6.2.0 + tsc -b",
+    "builder": "vite v6.4.6 + tsc -b",
     "status": "success",
-    "bundleSize": "304.23 kB (91.53 kB gzip)"
+    "bundleSize": "311.19 kB JS (94.20 kB gzip) + 34.59 kB CSS (7.43 kB gzip)"
   },
   "frameworkVersions": {
-    "node": "24.7.0",
-    "npm": "10.8.1",
     "react": "19.0.0",
     "express": "5.0.1",
     "typescript": "5.7.3",
     "tailwindcss": "4.0.9",
-    "vite": "6.2.0",
-    "vitest": "3.0.6",
+    "vite": "6.4.6",
+    "vitest": "5.1.1",
     "oxlint": "1.94.0",
-    "geminiModel": "gemini-3.1-flash-lite"
+    "geminiModel": "gemini-2.5-flash"
   }
 }

@@ -8,6 +8,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Server } from 'http';
 import { app, insightCache } from '../../server';
+import { getCachedEntry, CACHE_TTL_MS } from '../../server/cache';
+import { sanitizeProse } from '../../server/validators';
+import { isConfiguredApiKey } from '../../server/aiService';
+import { buildDeterministicRoutine } from '@/lib/aqiCompute';
 import { DEFAULT_ZONES, DEFAULT_PERSONAS } from '@/lib/constants';
 
 let server: Server;
@@ -194,5 +198,66 @@ describe('Live HTTP Backend API Endpoints', () => {
     const res = await fetch(`${baseUrl}/some-spa-deep-route`);
     // Status 200 (serves SPA index.html or fallback text)
     expect(res.status).toBe(200);
+  });
+
+  it('Returns source and cached flags on repeated routine-insights calls', async () => {
+    const payload = {
+      persona: DEFAULT_PERSONAS[3],
+      zone: DEFAULT_ZONES[3],
+      language: 'en',
+    };
+
+    const res1 = await fetch(`${baseUrl}/api/routine-insights`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const d1 = await res1.json();
+    expect(d1.source).toBe('heuristic');
+    expect(d1.cached).toBe(false);
+
+    const res2 = await fetch(`${baseUrl}/api/routine-insights`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const d2 = await res2.json();
+    expect(d2.source).toBe('heuristic');
+    expect(d2.cached).toBe(true);
+  });
+});
+
+describe('AI Sanitization, Key Guard & Cache TTL Regressions', () => {
+  it('sanitizeProse strips HTML tags and markdown and caps length', () => {
+    const dirty = '<script>alert(1)</script>**Stay indoors** `now`';
+    expect(sanitizeProse(dirty, 100)).toBe('alert(1)Stay indoors now');
+    expect(sanitizeProse('a'.repeat(50), 10)).toHaveLength(10);
+  });
+
+  it('isConfiguredApiKey rejects empty and placeholder keys', () => {
+    expect(isConfiguredApiKey(undefined)).toBe(false);
+    expect(isConfiguredApiKey('')).toBe(false);
+    expect(isConfiguredApiKey('your_gemini_api_key_here')).toBe(false);
+    expect(isConfiguredApiKey('placeholder_key_12345')).toBe(false);
+    expect(isConfiguredApiKey('real_looking_secret_token_12345')).toBe(true);
+  });
+
+  it('getCachedEntry expires stale cache entries after CACHE_TTL_MS', () => {
+    const key = 'ttl-test-key';
+    insightCache.set(key, {
+      data: { ok: true },
+      cachedAt: Date.now() - CACHE_TTL_MS - 1000,
+    });
+    expect(getCachedEntry(key)).toBeNull();
+    expect(insightCache.has(key)).toBe(false);
+  });
+
+  it('buildDeterministicRoutine varies metrics by persona and zone without NaN', () => {
+    const highRiskPlan = buildDeterministicRoutine(DEFAULT_PERSONAS[0], DEFAULT_ZONES[1], 'en');
+    const commuterPlan = buildDeterministicRoutine(DEFAULT_PERSONAS[3], DEFAULT_ZONES[3], 'en');
+    expect(Number.isFinite(highRiskPlan.totalExposureScore)).toBe(true);
+    expect(highRiskPlan.totalExposureScore).toBeGreaterThan(commuterPlan.totalExposureScore);
+    expect(highRiskPlan.carbonOffsetKg).not.toBe(commuterPlan.carbonOffsetKg);
+    expect(highRiskPlan.source).toBe('heuristic');
   });
 });

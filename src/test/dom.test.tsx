@@ -5,14 +5,16 @@
 // Per TESTING_STANDARDS.md §3 (Tier 4)
 // ============================================================
 
-import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from '@/App';
 import { AppContextProvider } from '@/context/AppContext';
 import { AirTelemetryDashboard } from '@/components/Dashboard/AirTelemetryDashboard';
 import { DailyRoutineOptimizer } from '@/components/Routine/DailyRoutineOptimizer';
 import { IAQCenter } from '@/components/IAQ/IAQCenter';
 import { CommunityHub } from '@/components/Community/CommunityHub';
+import { AlertBanner } from '@/components/shared/AlertBanner';
+import { DEFAULT_ALERTS } from '@/lib/constants';
 
 describe('Tab Navigation Interactions', () => {
   it('switches viewports when user clicks different tabs in header tablist', () => {
@@ -126,5 +128,36 @@ describe('Community Pledge Action', () => {
 
     // Confirms toggle action
     expect(firstPledgeBtn.textContent).not.toBe(initialText);
+  });
+});
+
+describe('Offline Fallback & Non-Occluding AlertBanner Regressions', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('renders deterministic offline schedule with Offline rule engine badge when API fails', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Network offline'));
+
+    render(
+      <AppContextProvider>
+        <DailyRoutineOptimizer />
+      </AppContextProvider>
+    );
+
+    const generateBtn = screen.getByRole('button', { name: /Generate Smart Schedule/i });
+    fireEvent.click(generateBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText(/^Offline rule engine$/)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/How the numbers work/i)).toBeInTheDocument();
+    expect(screen.getByText(/Optimal Outdoor Activity Window/i)).toBeInTheDocument();
+  });
+
+  it('renders AlertBanner inline in document flow without fixed overlay occlusion', () => {
+    render(<AlertBanner alerts={DEFAULT_ALERTS} onDismiss={() => {}} />);
+    const alertRegion = screen.getByRole('alert');
+    expect(alertRegion.className).not.toContain('fixed');
   });
 });

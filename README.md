@@ -1,8 +1,8 @@
-# 🛡️ AeroGuard AI — Urban Air Quality & Smog Public Health Assistant
+# 🌿 SmogSutra — Urban Air Quality & Winter Smog Resilience Assistant
 
-## Empowering vulnerable families and urban communities to navigate winter smog inversions through GenAI routines, low-cost IAQ hacks, and clean-corridor transit planning.
+## Empowering urban families and daily commuters to navigate winter smog inversions through deterministic exposure math, GenAI routines, low-cost IAQ hacks, and clean-corridor transit planning.
 
-AeroGuard AI is an enterprise-grade public health and environmental resilience platform engineered to protect urban citizens during severe winter smog episodes and industrial stagnation events. By combining real-time multi-pollutant telemetry (PM2.5, PM10, NO2, CO, O3), meteorological boundary layer inversion modeling, server-side Google Gemini intelligence, Dijkstra clean-corridor pathfinding, room-by-room CADR optimization, and collective community action pledges, AeroGuard AI empowers households to dramatically minimize airborne particulate inhalation and carbon footprints.
+SmogSutra is a full-stack public health and household environmental resilience platform built to protect urban families during severe winter smog episodes and thermal inversion events. By combining real-time multi-pollutant telemetry (PM2.5, PM10, NO2, CO, O3), boundary layer inversion modeling, deterministic daily exposure schedules enriched with server-side Google Gemini 2.5 Flash prose, Dijkstra clean-corridor pathfinding, room-by-room CADR optimization, and collective community action pledges, SmogSutra empowers households to minimize airborne particulate inhalation and carbon footprints.
 
 ---
 
@@ -56,13 +56,13 @@ AeroGuard AI is an enterprise-grade public health and environmental resilience p
 │                   ▼                   │
 │   ┌───────────────────────────────┐   │
 │   │ In-Memory AI Cache (SHA-256)  │   │
-│   │ (100-entry LRU Map, <10ms hit)│   │
+│   │ (100-entry LRU, 10-min TTL)   │   │
 │   └───────────────────────────────┘   │
 │                   │ (Cache Miss)      │
 │                   ▼                   │
 │   ┌───────────────────────────────┐   │
-│   │  Google Gemini 3.1 Flash Lite │   │
-│   │  (Server-Side Execution Only) │   │
+│   │  Google Gemini 2.5 Flash      │   │
+│   │  (Prose Only, 8s Timeout)     │   │
 │   └───────────────────────────────┘   │
 └───────────────────────────────────────┘
 ```
@@ -121,9 +121,9 @@ AeroGuard AI is structured as a decoupled full-stack platform:
 | **Build & Dev Tool** | Vite | 6.2.0 | Sub-second HMR and production bundling |
 | **Styling & Theme** | Tailwind CSS | 4.0.9 | Dark Stadium/Urban Canvas styling system |
 | **Backend Gateway** | Express | 5.0.1 | REST API, static asset serving, middleware |
-| **GenAI Intelligence** | Google Gemini | 3.1 Flash Lite | Server-side structured scheduling & advice |
+| **GenAI Intelligence** | Google Gemini | 2.5 Flash | Server-side prose formatting (8s timeout) |
 | **Static Code Linter** | Oxlint | 1.94.0 | Zero errors, zero warnings static analysis |
-| **Test Runner** | Vitest + JSDOM | 3.2.7 | 5-tier test automation, 100% pass rate |
+| **Test Runner** | Vitest + JSDOM | 5.1.1 | 7 automated test suites, 100% pass rate |
 
 ---
 
@@ -168,7 +168,7 @@ AeroGuard AI is structured as a decoupled full-stack platform:
 [Pure Compute Engine (Dijkstra / CADR / Inversion)]
                    │
                    ▼
-[AI Gateway (SHA-256 LRU Cache & Gemini 3.1 Flash Lite)]
+[AI Gateway (SHA-256 LRU Cache & Gemini 2.5 Flash)]
                    │
                    ▼
 [Responsive UI Shell (Memoized Components & Custom SVGs)]
@@ -260,16 +260,18 @@ npm run build
 
 ## 7. Automated Test Results Scorecard
 
-Verified via `npm run test:run` in Vitest v3.2.7:
+Verified via `npm run test:run` in Vitest v5.1.1:
 
 | Test Suite | Purpose | Tests | Status |
 |---|---|---|---|
-| `src/test/aqi.test.ts` | Mathematical algorithms, EPA breakpoints & CADR math | 42 | ✅ 42 / 42 Passed |
+| `src/test/aqiBreakpoints.test.ts` | EPA AQI breakpoints & color mapping | 18 | ✅ 18 / 18 Passed |
+| `src/test/aqiIaq.test.ts` | Room volume, CADR sizing & 4 ACH kinetics | 11 | ✅ 11 / 11 Passed |
+| `src/test/aqiCommute.test.ts` | Inhaled PM2.5 dose & carbon metrics | 17 | ✅ 17 / 17 Passed |
 | `src/test/routing.test.ts` | Dijkstra lowest-exposure pathfinding & hook state | 7 | ✅ 7 / 7 Passed |
+| `src/test/api.test.ts` | HTTP backend routes, sanitization, TTL cache & guards | 15 | ✅ 15 / 15 Passed |
 | `src/test/rendering.test.tsx` | Component layout rendering & `.sr-only` twins | 8 | ✅ 8 / 8 Passed |
-| `src/test/dom.test.tsx` | User events, simulations, selectors & pledges | 7 | ✅ 7 / 7 Passed |
-| `src/test/api.test.ts` | Live HTTP backend routes, caching & security | 10 | ✅ 10 / 10 Passed |
-| **TOTAL** | **Full Automated Verification Suite** | **74** | **✅ 74 / 74 (100% Passing)** |
+| `src/test/dom.test.tsx` | User events, offline fallback & banner flow | 9 | ✅ 9 / 9 Passed |
+| **TOTAL** | **Full Automated Verification Suite** | **85** | **✅ 85 / 85 (100% Passing)** |
 
 ---
 

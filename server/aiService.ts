@@ -1,115 +1,209 @@
 // ============================================================
 // server/aiService.ts
-// Server-side Gemini 3.1 Flash Lite gateway with deterministic heuristic fallback
+// Server-side Gemini 2.5 Flash gateway with deterministic heuristic fallback.
+// Numbers are always computed deterministically; Gemini only formats prose.
 // ============================================================
 
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import type { ValidatedPersona, ValidatedZone } from './validators';
+import { buildDeterministicRoutine } from '../src/lib/compute/routine';
+import type { DailyRoutinePlan } from '../src/types/routine';
+import { sanitizeProse, type ValidatedPersona, type ValidatedZone } from './validators';
 
-const geminiApiKey = process.env.NODE_ENV === 'test' ? '' : (process.env.GEMINI_API_KEY || '');
-const aiClient = geminiApiKey ? new GoogleGenerativeAI(geminiApiKey) : null;
+const GEMINI_TIMEOUT_MS = 8000;
+const GEMINI_MODEL = 'gemini-2.5-flash';
 
-function buildHourlySlots(persona: ValidatedPersona, zone: ValidatedZone) {
-  const isHighRisk = persona.sensitivityLevel === 'high' || zone.aqi > 150;
-  const safeStart = zone.inversionRisk ? 13 : 11;
-  const safeEnd = zone.inversionRisk ? 16 : 17;
-
-  return [7, 8, 9, 12, 14, 17, 19, 21].map((h) => {
-    const isMorningInversion = h >= 7 && h <= 10 && zone.inversionRisk;
-    const isMiddaySafe = h >= safeStart && h <= safeEnd;
-
-    let recommendation: 'safe-outdoor' | 'moderate-caution' | 'indoor-only' | 'mask-required' = 'moderate-caution';
-    let activity = 'Indoor productive work / rest';
-    let healthNote = 'Maintain HEPA filtration and seal drafts.';
-
-    if (isMorningInversion) {
-      recommendation = 'indoor-only';
-      activity = 'High-efficiency indoor routine (HEPA active)';
-      healthNote = `Severe morning inversion: AQI ${zone.aqi}. Alveolar lung irritation risk. Avoid door openings.`;
-    } else if (isMiddaySafe && zone.aqi < 200) {
-      recommendation = isHighRisk ? 'moderate-caution' : 'safe-outdoor';
-      activity = isHighRisk ? 'Gentle outdoor walk with N95' : 'Safe outdoor errands / travel window';
-      healthNote = 'Solar radiation has broken thermal boundary layer. Optimum daily air dispersion.';
-    } else if (h >= 17) {
-      recommendation = isHighRisk ? 'indoor-only' : 'mask-required';
-      activity = 'Evening indoor recreation & meal preparation';
-      healthNote = 'Evening traffic peak and settling cold air elevate surface PM2.5.';
-    }
-
-    return {
-      hour: h,
-      timeLabel: `${h.toString().padStart(2, '0')}:00`,
-      activity,
-      recommendation,
-      predictedAQI: Math.max(30, Math.round(isMorningInversion ? zone.aqi * 1.15 : isMiddaySafe ? zone.aqi * 0.7 : zone.aqi)),
-      smogDispersionFactor: isMiddaySafe ? 0.85 : 0.35,
-      inversionLikelihood: isMorningInversion ? 'high' : isMiddaySafe ? 'low' : 'moderate',
-      healthImpactNotes: healthNote,
-      environmentalOffsetNotes: 'Shifted travel to public electric transit, avoiding 1.8 kg CO2.',
-    };
-  });
+export function isConfiguredApiKey(key: string | undefined): key is string {
+  if (!key) return false;
+  const trimmed = key.trim();
+  if (trimmed.length < 10) return false;
+  const lower = trimmed.toLowerCase();
+  return !lower.startsWith('your_') && !lower.includes('placeholder') && !lower.includes('example');
 }
 
-export function generateHeuristicRoutine(persona: ValidatedPersona, zone: ValidatedZone, language: string) {
-  const isHighRisk = persona.sensitivityLevel === 'high' || zone.aqi > 150;
-  const safeStart = zone.inversionRisk ? 13 : 11;
-  const safeEnd = zone.inversionRisk ? 16 : 17;
+function getAiClient(): GoogleGenerativeAI | null {
+  if (process.env.NODE_ENV === 'test') return null;
+  const key = process.env.GEMINI_API_KEY;
+  return isConfiguredApiKey(key) ? new GoogleGenerativeAI(key.trim()) : null;
+}
+
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Gemini request timed out')), ms);
+        if (typeof timer === 'object' && timer !== null && 'unref' in timer) {
+          (timer as { unref: () => void }).unref();
+        }
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+export function generateHeuristicRoutine(
+  persona: ValidatedPersona,
+  zone: ValidatedZone,
+  language: string
+): DailyRoutinePlan {
+  return buildDeterministicRoutine(persona, zone, language);
+}
+
+interface LlmRoutineProse {
+  rationale?: unknown;
+  hourlyNotes?: Array<{
+    hour?: unknown;
+    activity?: unknown;
+    healthImpactNotes?: unknown;
+    environmentalOffsetNotes?: unknown;
+  }>;
+  generalAdvice?: unknown[];
+}
+
+function mergeProseOntoPlan(basePlan: DailyRoutinePlan, parsed: LlmRoutineProse): DailyRoutinePlan {
+  const safeRationale = sanitizeProse(parsed.rationale, 320);
+  const notesByHour = new Map<number, { activity: string; healthImpactNotes: string; environmentalOffsetNotes: string }>();
+
+  if (Array.isArray(parsed.hourlyNotes)) {
+    for (const item of parsed.hourlyNotes) {
+      if (item && typeof item.hour === 'number') {
+        notesByHour.set(item.hour, {
+          activity: sanitizeProse(item.activity, 140),
+          healthImpactNotes: sanitizeProse(item.healthImpactNotes, 220),
+          environmentalOffsetNotes: sanitizeProse(item.environmentalOffsetNotes, 220),
+        });
+      }
+    }
+  }
+
+  const mergedSchedule = basePlan.hourlySchedule.map((slot) => {
+    const override = notesByHour.get(slot.hour);
+    if (!override) return slot;
+    return {
+      ...slot,
+      activity: override.activity || slot.activity,
+      healthImpactNotes: override.healthImpactNotes || slot.healthImpactNotes,
+      environmentalOffsetNotes: override.environmentalOffsetNotes || slot.environmentalOffsetNotes,
+    };
+  });
+
+  const mergedAdvice =
+    Array.isArray(parsed.generalAdvice) && parsed.generalAdvice.length > 0
+      ? parsed.generalAdvice
+          .slice(0, 4)
+          .map((item) => sanitizeProse(item, 220))
+          .filter(Boolean)
+      : basePlan.generalAdvice;
 
   return {
-    generatedAt: Date.now(),
-    persona: persona.name,
-    language,
+    ...basePlan,
+    source: 'gemini',
+    cached: false,
     optimalOutdoorWindow: {
-      startHour: safeStart,
-      endHour: safeEnd,
-      rationale: `Thermal solar convection breaks the smog blanket between ${safeStart}:00 and ${safeEnd}:00. Ground PM2.5 drops by up to 35%.`,
+      ...basePlan.optimalOutdoorWindow,
+      rationale: safeRationale || basePlan.optimalOutdoorWindow.rationale,
     },
-    hourlySchedule: buildHourlySlots(persona, zone),
-    totalExposureScore: Math.round(zone.pm25 * (isHighRisk ? 2.1 : 4.5)),
-    carbonOffsetKg: 3.4,
-    generalAdvice: [
-      'Equip nursery and bedrooms with CADR-rated HEPA purification (minimum 4 ACH).',
-      'Never ventilate rooms during early morning calm winds (6:00 AM - 10:00 AM).',
-      'Use N95 / FFP2 respirators if stepping outdoors; simple cloth masks fail against PM2.5.',
-      'Check in on elderly neighbors and asthmatic family members when AQI exceeds 150.',
-    ],
+    hourlySchedule: mergedSchedule,
+    generalAdvice: mergedAdvice.length > 0 ? mergedAdvice : basePlan.generalAdvice,
   };
 }
 
-export async function getAiRoutineInsights(persona: ValidatedPersona, zone: ValidatedZone, cleanLang: string) {
-  if (aiClient) {
-    try {
-      const model = aiClient.getGenerativeModel({ model: 'gemini-3.1-flash-lite' });
-      const prompt = `You are AeroGuard AI, an expert pulmonary health specialist and urban atmospheric scientist.
-Generate a structured JSON response for a daily smog defense routine.
-Profile: ${persona.name} (${persona.subCategory}, Sensitivity: ${persona.sensitivityLevel})
-Urban Zone: ${zone.zoneName}
-Telemetry: AQI ${zone.aqi}, PM2.5: ${zone.pm25} ug/m3, NO2: ${zone.no2} ppb, Temp: ${zone.temperatureC}°C, Wind: ${zone.windSpeedKmh} km/h, Inversion Risk: ${zone.inversionRisk}
-Language: ${cleanLang}
-Return ONLY a strict valid JSON object matching this structure:
-{"generatedAt": ${Date.now()}, "persona": "${persona.name}", "optimalOutdoorWindow": {"startHour": 13, "endHour": 16, "rationale": "Clear scientific explanation"}, "hourlySchedule": [{"hour": 8, "timeLabel": "08:00", "activity": "Activity", "recommendation": "indoor-only", "predictedAQI": ${zone.aqi}, "smogDispersionFactor": 0.4, "inversionLikelihood": "high", "healthImpactNotes": "Impact", "environmentalOffsetNotes": "Offset"}], "totalExposureScore": 120, "carbonOffsetKg": 4.2, "generalAdvice": ["string"]}`;
+export interface RoutineInsightResult {
+  plan: DailyRoutinePlan;
+  fallbackUsed: boolean;
+}
 
-      const aiResponse = await model.generateContent(prompt);
-      const jsonMatch = aiResponse.response.text().match(/\{[\s\S]*\}/);
-      if (jsonMatch) return JSON.parse(jsonMatch[0]);
-    } catch (err) {
-      console.error('[AI GATEWAY LOG] Routine generation fallback triggered:', err);
-    }
+export async function getAiRoutineInsightsWithMeta(
+  persona: ValidatedPersona,
+  zone: ValidatedZone,
+  cleanLang: string
+): Promise<RoutineInsightResult> {
+  const basePlan = buildDeterministicRoutine(persona, zone, cleanLang);
+  const aiClient = getAiClient();
+
+  if (!aiClient) {
+    return { plan: basePlan, fallbackUsed: false };
   }
-  return generateHeuristicRoutine(persona, zone, cleanLang);
+
+  try {
+    const model = aiClient.getGenerativeModel({
+      model: GEMINI_MODEL,
+      generationConfig: { maxOutputTokens: 600, responseMimeType: 'application/json' },
+    });
+
+    const prompt = `You are SmogSutra, a practical urban air quality assistant for families.
+Rewrite ONLY the prose guidance in language "${cleanLang}" using the verified deterministic telemetry below. Do NOT invent or alter any numbers.
+Persona: ${persona.name} (${persona.subCategory}, sensitivity: ${persona.sensitivityLevel})
+Zone: ${zone.zoneName}, AQI: ${zone.aqi}, PM2.5: ${zone.pm25} ug/m3, Inversion: ${zone.inversionRisk}
+Optimal Window: ${basePlan.optimalOutdoorWindow.startHour}:00-${basePlan.optimalOutdoorWindow.endHour}:00
+Deterministic Exposure Score: ${basePlan.totalExposureScore} ug·h, Carbon Offset: ${basePlan.carbonOffsetKg} kg CO2
+Hours: ${basePlan.hourlySchedule.map((h) => `${h.hour}:00 (${h.recommendation}, AQI ${h.predictedAQI})`).join(', ')}
+
+Return ONLY valid JSON:
+{"rationale":"1 concise sentence","hourlyNotes":[{"hour":7,"activity":"short title","healthImpactNotes":"1 sentence","environmentalOffsetNotes":"1 sentence"}],"generalAdvice":["4 short practical free/low-cost tips"]}`;
+
+    const aiResponse = await withTimeout(model.generateContent(prompt), GEMINI_TIMEOUT_MS);
+    const jsonMatch = aiResponse.response.text().match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]) as LlmRoutineProse;
+      return { plan: mergeProseOntoPlan(basePlan, parsed), fallbackUsed: false };
+    }
+  } catch (err) {
+    console.error('[AI GATEWAY LOG] Routine generation fallback triggered:', err);
+  }
+
+  return { plan: basePlan, fallbackUsed: true };
+}
+
+export async function getAiRoutineInsights(
+  persona: ValidatedPersona,
+  zone: ValidatedZone,
+  cleanLang: string
+): Promise<DailyRoutinePlan> {
+  const { plan } = await getAiRoutineInsightsWithMeta(persona, zone, cleanLang);
+  return plan;
+}
+
+export interface AdvisoryResult {
+  advisory: string;
+  source: 'gemini' | 'heuristic';
+  fallbackUsed: boolean;
+}
+
+export async function getEmergencyAdvisoryResult(
+  zone: ValidatedZone,
+  cleanLang: string
+): Promise<AdvisoryResult> {
+  const fallbackText = `EMERGENCY SMOG ADVISORY: ${zone.zoneName} is reporting AQI ${zone.aqi} (PM2.5: ${zone.pm25} µg/m³). ${
+    zone.inversionRisk ? 'Severe boundary layer inversion detected.' : 'Elevated particulate concentrations active.'
+  } All schools should suspend outdoor recreation. High-risk residents must seal room perimeters and run HEPA or DIY box-fan air filtration. Commuters should avoid open-air cycling and switch to underground metro lines.`;
+
+  const aiClient = getAiClient();
+  if (!aiClient) {
+    return { advisory: fallbackText, source: 'heuristic', fallbackUsed: false };
+  }
+
+  try {
+    const model = aiClient.getGenerativeModel({
+      model: GEMINI_MODEL,
+      generationConfig: { maxOutputTokens: 250 },
+    });
+    const prompt = `You are SmogSutra public safety broadcaster. Generate an urgent 2-sentence public safety smog advisory in language "${cleanLang}" for ${zone.zoneName} reporting AQI ${zone.aqi} (PM2.5: ${zone.pm25} ug/m3, boundary inversion: ${zone.inversionRisk}). Focus on masks, indoor sealing, and vulnerable resident welfare. Return ONLY plain text without markdown.`;
+    const aiResponse = await withTimeout(model.generateContent(prompt), GEMINI_TIMEOUT_MS);
+    const text = sanitizeProse(aiResponse.response.text(), 900);
+    if (text) {
+      return { advisory: text, source: 'gemini', fallbackUsed: false };
+    }
+  } catch (err) {
+    console.error('[AI ADVISORY LOG] Falling back to default advisory:', err);
+  }
+
+  return { advisory: fallbackText, source: 'heuristic', fallbackUsed: true };
 }
 
 export async function getEmergencyAdvisoryText(zone: ValidatedZone, cleanLang: string): Promise<string> {
-  if (aiClient) {
-    try {
-      const model = aiClient.getGenerativeModel({ model: 'gemini-3.1-flash-lite' });
-      const prompt = `You are AeroGuard AI public safety broadcaster. Generate an urgent 2-sentence public safety smog advisory in language "${cleanLang}" for ${zone.zoneName} reporting AQI ${zone.aqi} (PM2.5: ${zone.pm25} ug/m3, boundary inversion: ${zone.inversionRisk}). Focus on masks, indoor sealing, and vulnerable resident welfare. Return ONLY the advisory text.`;
-      const aiResponse = await model.generateContent(prompt);
-      const text = aiResponse.response.text().trim();
-      if (text) return text;
-    } catch (err) {
-      console.error('[AI ADVISORY LOG] Falling back to default advisory:', err);
-    }
-  }
-  return `EMERGENCY SMOG ADVISORY: ${zone.zoneName} is reporting AQI ${zone.aqi} (PM2.5: ${zone.pm25} µg/m³). Severe boundary layer inversion detected. All schools should suspend outdoor recreation. High-risk residents must seal room perimeters and run HEPA air filtration. Commuters should avoid open-air cycling and switch to underground metro lines.`;
+  const { advisory } = await getEmergencyAdvisoryResult(zone, cleanLang);
+  return advisory;
 }

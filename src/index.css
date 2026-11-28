@@ -1,40 +1,46 @@
 @import "tailwindcss";
 
 :root {
-  --stadium-bg: #020817;
-  --stadium-surface: #0f172a;
-  --stadium-green: #10b981;
-  --stadium-blue: #0ea5e9;
-  --stadium-gold: #f59e0b;
-  --stadium-red: #ef4444;
+  --sutra-bg: #F6F4EF;
+  --sutra-surface: #FFFFFF;
+  --sutra-surface-muted: #EFECE5;
+  --sutra-border: #DCD6CA;
+  --sutra-ink: #13201D;
+  --sutra-ink-muted: #4B5B56;
+  --sutra-teal: #0F766E;
+  --sutra-amber: #B45309;
+  --sutra-crimson: #B91C1C;
 }
 
 body {
-  background-color: var(--stadium-bg);
-  color: #f1f5f9;
+  background-color: var(--sutra-bg);
+  color: var(--sutra-ink);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
 }
 
 /* WCAG 2.4.7 Focus Visible */
 :focus-visible {
-  outline: 2px solid var(--stadium-green);
+  outline: 2px solid var(--sutra-teal);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
-.glass-card {
-  background: rgba(15, 23, 42, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(148, 163, 184, 0.1);
-  border-radius: 1rem;
+.sutra-card {
+  background: var(--sutra-surface);
+  border: 1px solid var(--sutra-border);
+  box-shadow: 0 1px 2px rgba(19, 32, 29, 0.04), 0 8px 24px -12px rgba(19, 32, 29, 0.08);
+}
+
+.sutra-grid-bg {
+  background-image: radial-gradient(rgba(15, 118, 110, 0.09) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -43,7 +49,15 @@ body {
 }
 
 .fade-in {
-  animation: fadeIn 0.3s ease-out forwards;
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
 }
 
 .font-arabic {
