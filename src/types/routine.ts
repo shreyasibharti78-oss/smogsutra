@@ -30,6 +30,7 @@ export interface DailyRoutinePlan {
   persona: string;
   language?: string;
   source?: 'gemini' | 'heuristic';
+  model?: string;
   cached?: boolean;
   optimalOutdoorWindow: {
     startHour: number;

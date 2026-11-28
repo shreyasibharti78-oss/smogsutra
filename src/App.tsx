@@ -62,7 +62,7 @@ const AppShell = memo(function AppShell() {
             <span>EPA Breakpoint Standardized</span>
           </div>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 font-medium">
-            <span>Deterministic Engine + Gemini 2.5 Flash</span>
+            <span>Deterministic Engine + Gemini Flash</span>
             <span aria-hidden="true">•</span>
             <span>Zero-Trust Backend Gateway</span>
           </div>

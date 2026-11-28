@@ -10,7 +10,20 @@ import type { DailyRoutinePlan } from '../src/types/routine';
 import { sanitizeProse, type ValidatedPersona, type ValidatedZone } from './validators';
 
 const GEMINI_TIMEOUT_MS = 8000;
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.7-flash'] as const;
+
+function formatModelLabel(modelId: string): string {
+  if (modelId === 'gemini-3.8-flash') return 'Gemini 3.8 Flash';
+  if (modelId === 'gemini-3.7-flash') return 'Gemini 3.7 Flash';
+  if (modelId === 'gemini-3.1-flash-lite') return 'Gemini 3.1 Flash Lite';
+  return modelId;
+}
+
+function isAuthOrKeyError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const status = (err as { status?: number }).status;
+  return status === 400 || status === 401 || status === 403;
+}
 
 export function isConfiguredApiKey(key: string | undefined): key is string {
   if (!key) return false;
@@ -127,13 +140,7 @@ export async function getAiRoutineInsightsWithMeta(
     return { plan: basePlan, fallbackUsed: false };
   }
 
-  try {
-    const model = aiClient.getGenerativeModel({
-      model: GEMINI_MODEL,
-      generationConfig: { maxOutputTokens: 600, responseMimeType: 'application/json' },
-    });
-
-    const prompt = `You are SmogSutra, a practical urban air quality assistant for families.
+  const prompt = `You are SmogSutra, a practical urban air quality assistant for families.
 Rewrite ONLY the prose guidance in language "${cleanLang}" using the verified deterministic telemetry below. Do NOT invent or alter any numbers.
 Persona: ${persona.name} (${persona.subCategory}, sensitivity: ${persona.sensitivityLevel})
 Zone: ${zone.zoneName}, AQI: ${zone.aqi}, PM2.5: ${zone.pm25} ug/m3, Inversion: ${zone.inversionRisk}
@@ -144,14 +151,26 @@ Hours: ${basePlan.hourlySchedule.map((h) => `${h.hour}:00 (${h.recommendation}, 
 Return ONLY valid JSON:
 {"rationale":"1 concise sentence","hourlyNotes":[{"hour":7,"activity":"short title","healthImpactNotes":"1 sentence","environmentalOffsetNotes":"1 sentence"}],"generalAdvice":["4 short practical free/low-cost tips"]}`;
 
-    const aiResponse = await withTimeout(model.generateContent(prompt), GEMINI_TIMEOUT_MS);
-    const jsonMatch = aiResponse.response.text().match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]) as LlmRoutineProse;
-      return { plan: mergeProseOntoPlan(basePlan, parsed), fallbackUsed: false };
+  for (const modelId of GEMINI_MODELS) {
+    try {
+      const model = aiClient.getGenerativeModel({
+        model: modelId,
+        generationConfig: { maxOutputTokens: 1400, responseMimeType: 'application/json' },
+      });
+
+      const aiResponse = await withTimeout(model.generateContent(prompt), GEMINI_TIMEOUT_MS);
+      const jsonMatch = aiResponse.response.text().match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]) as LlmRoutineProse;
+        return {
+          plan: { ...mergeProseOntoPlan(basePlan, parsed), model: formatModelLabel(modelId) },
+          fallbackUsed: false,
+        };
+      }
+    } catch (err) {
+      console.error(`[AI GATEWAY LOG] ${modelId} fallback triggered:`, err);
+      if (isAuthOrKeyError(err)) break;
     }
-  } catch (err) {
-    console.error('[AI GATEWAY LOG] Routine generation fallback triggered:', err);
   }
 
   return { plan: basePlan, fallbackUsed: true };
@@ -185,19 +204,23 @@ export async function getEmergencyAdvisoryResult(
     return { advisory: fallbackText, source: 'heuristic', fallbackUsed: false };
   }
 
-  try {
-    const model = aiClient.getGenerativeModel({
-      model: GEMINI_MODEL,
-      generationConfig: { maxOutputTokens: 250 },
-    });
-    const prompt = `You are SmogSutra public safety broadcaster. Generate an urgent 2-sentence public safety smog advisory in language "${cleanLang}" for ${zone.zoneName} reporting AQI ${zone.aqi} (PM2.5: ${zone.pm25} ug/m3, boundary inversion: ${zone.inversionRisk}). Focus on masks, indoor sealing, and vulnerable resident welfare. Return ONLY plain text without markdown.`;
-    const aiResponse = await withTimeout(model.generateContent(prompt), GEMINI_TIMEOUT_MS);
-    const text = sanitizeProse(aiResponse.response.text(), 900);
-    if (text) {
-      return { advisory: text, source: 'gemini', fallbackUsed: false };
+  const prompt = `You are SmogSutra public safety broadcaster. Generate an urgent 2-sentence public safety smog advisory in language "${cleanLang}" for ${zone.zoneName} reporting AQI ${zone.aqi} (PM2.5: ${zone.pm25} ug/m3, boundary inversion: ${zone.inversionRisk}). Focus on masks, indoor sealing, and vulnerable resident welfare. Return ONLY plain text without markdown.`;
+
+  for (const modelId of GEMINI_MODELS) {
+    try {
+      const model = aiClient.getGenerativeModel({
+        model: modelId,
+        generationConfig: { maxOutputTokens: 250 },
+      });
+      const aiResponse = await withTimeout(model.generateContent(prompt), GEMINI_TIMEOUT_MS);
+      const text = sanitizeProse(aiResponse.response.text(), 900);
+      if (text) {
+        return { advisory: text, source: 'gemini', fallbackUsed: false };
+      }
+    } catch (err) {
+      console.error(`[AI ADVISORY LOG] ${modelId} falling back:`, err);
+      if (isAuthOrKeyError(err)) break;
     }
-  } catch (err) {
-    console.error('[AI ADVISORY LOG] Falling back to default advisory:', err);
   }
 
   return { advisory: fallbackText, source: 'heuristic', fallbackUsed: true };

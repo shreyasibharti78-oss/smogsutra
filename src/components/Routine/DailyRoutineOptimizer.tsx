@@ -159,7 +159,7 @@ export const DailyRoutineOptimizer = memo(function DailyRoutineOptimizer() {
               >
                 <span aria-hidden="true">{routinePlan.source === 'gemini' ? '✨' : '⚙️'}</span>
                 <span>
-                  {routinePlan.source === 'gemini' ? 'Gemini 2.5 Flash' : 'Offline rule engine'}
+                  {routinePlan.source === 'gemini' ? (routinePlan.model || 'Gemini 3.8 Flash') : 'Offline rule engine'}
                   {routinePlan.cached ? ' (cached)' : ''}
                 </span>
               </span>

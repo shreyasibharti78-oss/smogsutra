@@ -2,7 +2,7 @@
 
 ## Empowering urban families and daily commuters to navigate winter smog inversions through deterministic exposure math, GenAI routines, low-cost IAQ hacks, and clean-corridor transit planning.
 
-SmogSutra is a full-stack public health and household environmental resilience platform built to protect urban families during severe winter smog episodes and thermal inversion events. By combining real-time multi-pollutant telemetry (PM2.5, PM10, NO2, CO, O3), boundary layer inversion modeling, deterministic daily exposure schedules enriched with server-side Google Gemini 2.5 Flash prose, Dijkstra clean-corridor pathfinding, room-by-room CADR optimization, and collective community action pledges, SmogSutra empowers households to minimize airborne particulate inhalation and carbon footprints.
+SmogSutra is a full-stack public health and household environmental resilience platform built to protect urban families during severe winter smog episodes and thermal inversion events. By combining real-time multi-pollutant telemetry (PM2.5, PM10, NO2, CO, O3), boundary layer inversion modeling, deterministic daily exposure schedules enriched with server-side Google Gemini 3.1 Flash Lite prose (with automatic Flash fallback chain), Dijkstra clean-corridor pathfinding, room-by-room CADR optimization, and collective community action pledges, SmogSutra empowers households to minimize airborne particulate inhalation and carbon footprints.
 
 ---
 
@@ -61,7 +61,7 @@ SmogSutra is a full-stack public health and household environmental resilience p
 │                   │ (Cache Miss)      │
 │                   ▼                   │
 │   ┌───────────────────────────────┐   │
-│   │  Google Gemini 2.5 Flash      │   │
+│   │  Google Gemini 3.1 Flash Lite │   │
 │   │  (Prose Only, 8s Timeout)     │   │
 │   └───────────────────────────────┘   │
 └───────────────────────────────────────┘
@@ -121,7 +121,7 @@ AeroGuard AI is structured as a decoupled full-stack platform:
 | **Build & Dev Tool** | Vite | 6.2.0 | Sub-second HMR and production bundling |
 | **Styling & Theme** | Tailwind CSS | 4.0.9 | Dark Stadium/Urban Canvas styling system |
 | **Backend Gateway** | Express | 5.0.1 | REST API, static asset serving, middleware |
-| **GenAI Intelligence** | Google Gemini | 2.5 Flash | Server-side prose formatting (8s timeout) |
+| **GenAI Intelligence** | Google Gemini | 3.1 Flash Lite (Flash fallback) | Server-side prose formatting (8s timeout) |
 | **Static Code Linter** | Oxlint | 1.94.0 | Zero errors, zero warnings static analysis |
 | **Test Runner** | Vitest + JSDOM | 5.1.1 | 7 automated test suites, 100% pass rate |
 
@@ -168,7 +168,7 @@ AeroGuard AI is structured as a decoupled full-stack platform:
 [Pure Compute Engine (Dijkstra / CADR / Inversion)]
                    │
                    ▼
-[AI Gateway (SHA-256 LRU Cache & Gemini 2.5 Flash)]
+[AI Gateway (SHA-256 LRU Cache & Gemini 3.1 Flash Lite)]
                    │
                    ▼
 [Responsive UI Shell (Memoized Components & Custom SVGs)]
