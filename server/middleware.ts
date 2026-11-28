@@ -40,7 +40,9 @@ export const corsMiddleware = cors({
       origin.startsWith('http://localhost:') ||
       origin.startsWith('http://127.0.0.1:') ||
       origin.endsWith('.vercel.app') ||
-      origin.endsWith('.onrender.com')
+      origin.endsWith('.onrender.com') ||
+      origin.endsWith('.up.railway.app') ||
+      origin.endsWith('.railway.app')
     ) {
       return callback(null, true);
     }
