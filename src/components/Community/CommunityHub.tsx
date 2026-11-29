@@ -4,10 +4,11 @@
 // ============================================================
 
 import { memo, useState, useMemo, useCallback } from 'react';
-import { useAppContext } from '@/context/AppContext';
+import { useAppContext } from '@/context/useAppContext';
 import { calculateCommunityOffset } from '@/lib/aqiCompute';
 import { apiService } from '@/services/apiService';
 import { TRANSLATIONS } from '@/lib/constants';
+import { AlertCard } from '@/components/shared/AlertCard';
 import { PledgeCard } from './PledgeCard';
 
 export const CommunityHub = memo(function CommunityHub() {
@@ -120,38 +121,12 @@ export const CommunityHub = memo(function CommunityHub() {
 
         <div className="flex flex-col gap-3">
           {alerts.map((alert) => (
-            <div
-              key={alert.id}
-              role="alert"
-              aria-live="assertive"
-              className={`p-4 rounded-2xl border border-l-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                alert.severity === 'emergency'
-                  ? 'bg-red-50 border-red-200 border-l-red-700 text-red-950'
-                  : 'bg-amber-50 border-amber-200 border-l-amber-600 text-amber-950'
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <span className="text-xl" aria-hidden="true">
-                  {alert.severity === 'emergency' ? '🚨' : '⚠️'}
-                </span>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white border border-[#DCD6CA] text-[#13201D]">
-                      {alert.zone}
-                    </span>
-                    <h4 className="font-bold text-sm text-[#13201D]">{alert.headline}</h4>
-                  </div>
-                  <p className="text-xs text-[#394A45] mt-1">{alert.instructions}</p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => dismissAlert(alert.id)}
-                className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white hover:bg-[#EFECE5] border border-[#DCD6CA] text-[#13201D] self-end sm:self-center focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
-              >
-                Acknowledge
-              </button>
+            <div key={alert.id} role="alert" aria-live="assertive">
+              <AlertCard
+                alert={alert}
+                onDismiss={dismissAlert}
+                dismissLabel="Acknowledge"
+              />
             </div>
           ))}
         </div>

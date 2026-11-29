@@ -4,19 +4,10 @@
 // ============================================================
 
 import { memo } from 'react';
-import { useAppContext } from '@/context/AppContext';
+import { useAppContext } from '@/context/useAppContext';
 import { TabId, Language, AccessibilityMode } from '@/types';
 import { TRANSLATIONS } from '@/lib/constants';
-import { getAQIColor } from '@/lib/aqiCompute';
-
-function getLightModeAqiTextColor(aqi: number): string {
-  if (aqi <= 50) return '#047857';
-  if (aqi <= 100) return '#B45309';
-  if (aqi <= 150) return '#C2410C';
-  if (aqi <= 200) return '#B91C1C';
-  if (aqi <= 300) return '#7E22CE';
-  return '#881337';
-}
+import { getAQIColor, getAQITextColor } from '@/lib/aqiCompute';
 
 export const Header = memo(function Header() {
   const {
@@ -31,7 +22,7 @@ export const Header = memo(function Header() {
 
   const t = TRANSLATIONS[language] || TRANSLATIONS.en;
   const aqiAccent = getAQIColor(selectedZone.aqi);
-  const aqiInk = getLightModeAqiTextColor(selectedZone.aqi);
+  const aqiInk = getAQITextColor(selectedZone.aqi);
 
   const tabs = [
     { id: TabId.Dashboard, label: t.tabDashboard || 'Air Telemetry', icon: '📡' },

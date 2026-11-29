@@ -1,6 +1,6 @@
 // ============================================================
 // server/cache.ts
-// In-Memory SHA-256 LRU Response Cache (100 Entries)
+// In-Memory SHA-256 LRU Response Cache (100 Entries, 10-min TTL)
 // ============================================================
 
 import { createHash } from 'crypto';
@@ -15,7 +15,7 @@ const MAX_CACHE_ENTRIES = 100;
 export const CACHE_TTL_MS = 10 * 60 * 1000;
 
 /**
- * Returns a non-expired cache entry, deleting it if its TTL has elapsed.
+ * Returns a non-expired cache entry and refreshes its LRU recency.
  */
 export function getCachedEntry(key: string): CacheEntry | null {
   const entry = insightCache.get(key);
@@ -24,6 +24,8 @@ export function getCachedEntry(key: string): CacheEntry | null {
     insightCache.delete(key);
     return null;
   }
+  insightCache.delete(key);
+  insightCache.set(key, entry);
   return entry;
 }
 
@@ -35,7 +37,7 @@ export function hashPayload(obj: unknown): string {
 }
 
 /**
- * Evicts oldest entry when cache capacity exceeds maximum limit.
+ * Evicts the least-recently-used entry when cache capacity reaches the limit.
  */
 export function pruneCache(): void {
   if (insightCache.size >= MAX_CACHE_ENTRIES) {

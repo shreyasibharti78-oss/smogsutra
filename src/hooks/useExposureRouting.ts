@@ -5,7 +5,7 @@
 // ============================================================
 
 import { useState, useMemo, useCallback } from 'react';
-import { useAppContext } from '@/context/AppContext';
+import { useAppContext } from '@/context/useAppContext';
 import {
   dijkstraLowestExposure,
   calculateCommuteMetrics,

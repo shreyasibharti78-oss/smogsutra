@@ -10,10 +10,12 @@
     "start": "node --import tsx server.ts",
     "server": "node --import tsx server.ts",
     "server:dev": "tsx watch server.ts",
+    "typecheck": "tsc -b && tsc --noEmit -p tsconfig.test.json",
     "lint": "oxlint --deny-warnings",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "check": "npm run typecheck && npm run lint && npm run test:run && npm run build"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

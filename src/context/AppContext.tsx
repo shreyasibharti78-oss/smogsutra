@@ -1,13 +1,9 @@
 // ============================================================
 // src/context/AppContext.tsx
-// Cross-cutting global state management (Auth, Language, Zones, Tabs)
-// Per CODING_CONVENTIONS.md §1 & ARCHITECTURE_PATTERNS.md §2.1
+// Cross-cutting global state provider (Zones, Personas, Language, A11y)
 // ============================================================
-/* oxlint-disable react/only-export-components */
 
 import {
-  createContext,
-  useContext,
   useState,
   useCallback,
   useMemo,
@@ -30,9 +26,8 @@ import {
   DEFAULT_ALERTS,
 } from '@/lib/constants';
 import { storageService } from '@/services/storageService';
+import { AppContext } from './useAppContext';
 import type { AppContextValue } from './types';
-
-const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppContextProvider({ children }: { children: ReactNode }) {
   const [activeTab, setActiveTabState] = useState<TabId>(TabId.Dashboard);
@@ -171,12 +166,4 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
   ]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
-}
-
-export function useAppContext(): AppContextValue {
-  const context = useContext(AppContext);
-  if (!context) {
-    throw new Error('useAppContext must be used within an AppContextProvider');
-  }
-  return context;
 }

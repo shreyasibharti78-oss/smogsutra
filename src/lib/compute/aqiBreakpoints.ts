@@ -37,6 +37,19 @@ export function getAQIColor(aqi: number): string {
 }
 
 /**
+ * Maps an AQI value to a WCAG AA compliant foreground text hex color on light surfaces.
+ */
+export function getAQITextColor(aqi: number): string {
+  assertFiniteNumber(aqi, 'aqi');
+  if (aqi <= 50) return '#047857';
+  if (aqi <= 100) return '#B45309';
+  if (aqi <= 150) return '#C2410C';
+  if (aqi <= 200) return '#B91C1C';
+  if (aqi <= 300) return '#7E22CE';
+  return '#881337';
+}
+
+/**
  * Computes AQI sub-index for PM2.5 concentration (ug/m3) using US-EPA breakpoints.
  */
 export function calculatePM25SubIndex(pm25: number): number {

@@ -75,13 +75,13 @@ AeroGuard AI eliminates external charting dependencies completely. All visual tr
 Production compilation via Vite 6.4.6 and Tailwind CSS v4 delivers a compact asset footprint:
 
 ```text
-dist/index.html                   1.57 kB │ gzip:  0.92 kB
-dist/assets/index-B5dz8QbM.css   31.67 kB │ gzip:  7.00 kB
-dist/assets/index-CgniiZAr.js    88.59 kB │ gzip: 24.90 kB
-dist/assets/vendor-DJiRVR1m.js  223.22 kB │ gzip: 69.24 kB
-✓ Built in 1.12s
+dist/index.html                   1.57 kB │ gzip:   0.92 kB
+dist/assets/index-CW-ZT_sS.css   31.58 kB │ gzip:   6.98 kB
+dist/assets/index-9EPwRSZI.js   152.22 kB │ gzip:  29.47 kB
+dist/assets/vendor-IN2ZuQBA.js  430.35 kB │ gzip: 129.23 kB
+✓ Built in 1.82s
 ```
 
-- Total gzipped JavaScript: **94.14 kB** (`24.90 kB` app + `69.24 kB` React vendor chunk).
-- Total gzipped CSS: **7.00 kB**.
+- Application bundle: **29.47 kB** gzipped (`152.22 kB` minified) + React vendor chunk (`129.23 kB` gzipped).
+- Total gzipped CSS: **6.98 kB**.
 - Clean tree-shaking with zero heavy external charting libraries.

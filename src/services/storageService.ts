@@ -28,14 +28,12 @@ function safeParse<T>(raw: string | null, fallback: T): T {
 }
 
 const STORAGE_KEYS = {
-  ZONES: 'aeroguard_zones_v1',
-  SELECTED_ZONE: 'aeroguard_selected_zone_id_v1',
-  PERSONA: 'aeroguard_active_persona_v1',
-  ROUTINE: 'aeroguard_routine_plan_v1',
-  ROOMS: 'aeroguard_iaq_rooms_v1',
-  PLEDGES: 'aeroguard_community_pledges_v1',
-  LANGUAGE: 'aeroguard_language_v1',
-  ACCESSIBILITY_MODE: 'aeroguard_accessibility_mode_v1',
+  ZONES: 'smogsutra_zones_v1',
+  SELECTED_ZONE: 'smogsutra_selected_zone_id_v1',
+  PERSONA: 'smogsutra_active_persona_v1',
+  ROUTINE: 'smogsutra_routine_plan_v1',
+  ROOMS: 'smogsutra_iaq_rooms_v1',
+  PLEDGES: 'smogsutra_community_pledges_v1',
 } as const;
 
 export const storageService = {

@@ -5,7 +5,7 @@
 
 import { memo, useCallback } from 'react';
 import { useExposureRouting } from '@/hooks/useExposureRouting';
-import { useAppContext } from '@/context/AppContext';
+import { useAppContext } from '@/context/useAppContext';
 import { TransitComparisonTable } from './TransitComparisonTable';
 
 export const TransitPlanner = memo(function TransitPlanner() {

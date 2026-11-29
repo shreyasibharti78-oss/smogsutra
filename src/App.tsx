@@ -5,7 +5,8 @@
 // ============================================================
 
 import { memo } from 'react';
-import { AppContextProvider, useAppContext } from '@/context/AppContext';
+import { AppContextProvider } from '@/context/AppContext';
+import { useAppContext } from '@/context/useAppContext';
 import { AccessibilityMode, TabId } from '@/types';
 import { Header } from '@/components/Navigation/Header';
 import { AlertBanner } from '@/components/shared/AlertBanner';

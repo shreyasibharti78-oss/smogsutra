@@ -1,28 +1,32 @@
 // ============================================================
 // server/aiService.ts
-// Server-side Gemini 2.5 Flash gateway with deterministic heuristic fallback.
+// Server-side Gemini Flash gateway with deterministic heuristic fallback.
 // Numbers are always computed deterministically; Gemini only formats prose.
 // ============================================================
 
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { buildDeterministicRoutine } from '../src/lib/compute/routine';
 import type { DailyRoutinePlan } from '../src/types/routine';
+import {
+  buildAdvisoryPrompt,
+  buildRoutinePrompt,
+  mergeProseOntoPlan,
+  type LlmRoutineProse,
+} from './promptGuard';
 import { sanitizeProse, type ValidatedPersona, type ValidatedZone } from './validators';
 
 const GEMINI_TIMEOUT_MS = 8000;
 const GEMINI_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.7-flash'] as const;
 
-function formatModelLabel(modelId: string): string {
-  if (modelId === 'gemini-3.8-flash') return 'Gemini 3.8 Flash';
-  if (modelId === 'gemini-3.7-flash') return 'Gemini 3.7 Flash';
-  if (modelId === 'gemini-3.1-flash-lite') return 'Gemini 3.1 Flash Lite';
-  return modelId;
-}
+const MODEL_LABELS: Record<string, string> = {
+  'gemini-3.1-flash-lite': 'Gemini 3.1 Flash Lite',
+  'gemini-3.8-flash': 'Gemini 3.8 Flash',
+  'gemini-3.7-flash': 'Gemini 3.7 Flash',
+};
 
 function isAuthOrKeyError(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false;
-  const status = (err as { status?: number }).status;
-  return status === 400 || status === 401 || status === 403;
+  if (typeof err !== 'object' || err === null || !('status' in err)) return false;
+  return err.status === 400 || err.status === 401 || err.status === 403;
 }
 
 export function isConfiguredApiKey(key: string | undefined): key is string {
@@ -47,7 +51,7 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error('Gemini request timed out')), ms);
         if (typeof timer === 'object' && timer !== null && 'unref' in timer) {
-          (timer as { unref: () => void }).unref();
+          timer.unref();
         }
       }),
     ]);
@@ -64,65 +68,6 @@ export function generateHeuristicRoutine(
   return buildDeterministicRoutine(persona, zone, language);
 }
 
-interface LlmRoutineProse {
-  rationale?: unknown;
-  hourlyNotes?: Array<{
-    hour?: unknown;
-    activity?: unknown;
-    healthImpactNotes?: unknown;
-    environmentalOffsetNotes?: unknown;
-  }>;
-  generalAdvice?: unknown[];
-}
-
-function mergeProseOntoPlan(basePlan: DailyRoutinePlan, parsed: LlmRoutineProse): DailyRoutinePlan {
-  const safeRationale = sanitizeProse(parsed.rationale, 320);
-  const notesByHour = new Map<number, { activity: string; healthImpactNotes: string; environmentalOffsetNotes: string }>();
-
-  if (Array.isArray(parsed.hourlyNotes)) {
-    for (const item of parsed.hourlyNotes) {
-      if (item && typeof item.hour === 'number') {
-        notesByHour.set(item.hour, {
-          activity: sanitizeProse(item.activity, 140),
-          healthImpactNotes: sanitizeProse(item.healthImpactNotes, 220),
-          environmentalOffsetNotes: sanitizeProse(item.environmentalOffsetNotes, 220),
-        });
-      }
-    }
-  }
-
-  const mergedSchedule = basePlan.hourlySchedule.map((slot) => {
-    const override = notesByHour.get(slot.hour);
-    if (!override) return slot;
-    return {
-      ...slot,
-      activity: override.activity || slot.activity,
-      healthImpactNotes: override.healthImpactNotes || slot.healthImpactNotes,
-      environmentalOffsetNotes: override.environmentalOffsetNotes || slot.environmentalOffsetNotes,
-    };
-  });
-
-  const mergedAdvice =
-    Array.isArray(parsed.generalAdvice) && parsed.generalAdvice.length > 0
-      ? parsed.generalAdvice
-          .slice(0, 4)
-          .map((item) => sanitizeProse(item, 220))
-          .filter(Boolean)
-      : basePlan.generalAdvice;
-
-  return {
-    ...basePlan,
-    source: 'gemini',
-    cached: false,
-    optimalOutdoorWindow: {
-      ...basePlan.optimalOutdoorWindow,
-      rationale: safeRationale || basePlan.optimalOutdoorWindow.rationale,
-    },
-    hourlySchedule: mergedSchedule,
-    generalAdvice: mergedAdvice.length > 0 ? mergedAdvice : basePlan.generalAdvice,
-  };
-}
-
 export interface RoutineInsightResult {
   plan: DailyRoutinePlan;
   fallbackUsed: boolean;
@@ -135,21 +80,9 @@ export async function getAiRoutineInsightsWithMeta(
 ): Promise<RoutineInsightResult> {
   const basePlan = buildDeterministicRoutine(persona, zone, cleanLang);
   const aiClient = getAiClient();
+  if (!aiClient) return { plan: basePlan, fallbackUsed: false };
 
-  if (!aiClient) {
-    return { plan: basePlan, fallbackUsed: false };
-  }
-
-  const prompt = `You are SmogSutra, a practical urban air quality assistant for families.
-Rewrite ONLY the prose guidance in language "${cleanLang}" using the verified deterministic telemetry below. Do NOT invent or alter any numbers.
-Persona: ${persona.name} (${persona.subCategory}, sensitivity: ${persona.sensitivityLevel})
-Zone: ${zone.zoneName}, AQI: ${zone.aqi}, PM2.5: ${zone.pm25} ug/m3, Inversion: ${zone.inversionRisk}
-Optimal Window: ${basePlan.optimalOutdoorWindow.startHour}:00-${basePlan.optimalOutdoorWindow.endHour}:00
-Deterministic Exposure Score: ${basePlan.totalExposureScore} ug·h, Carbon Offset: ${basePlan.carbonOffsetKg} kg CO2
-Hours: ${basePlan.hourlySchedule.map((h) => `${h.hour}:00 (${h.recommendation}, AQI ${h.predictedAQI})`).join(', ')}
-
-Return ONLY valid JSON:
-{"rationale":"1 concise sentence","hourlyNotes":[{"hour":7,"activity":"short title","healthImpactNotes":"1 sentence","environmentalOffsetNotes":"1 sentence"}],"generalAdvice":["4 short practical free/low-cost tips"]}`;
+  const prompt = buildRoutinePrompt(persona, zone, basePlan, cleanLang);
 
   for (const modelId of GEMINI_MODELS) {
     try {
@@ -157,13 +90,14 @@ Return ONLY valid JSON:
         model: modelId,
         generationConfig: { maxOutputTokens: 1400, responseMimeType: 'application/json' },
       });
-
       const aiResponse = await withTimeout(model.generateContent(prompt), GEMINI_TIMEOUT_MS);
-      const jsonMatch = aiResponse.response.text().match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]) as LlmRoutineProse;
+      const rawText = aiResponse.response.text();
+      const firstBrace = rawText.indexOf('{');
+      const lastBrace = rawText.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace > firstBrace) {
+        const parsed = JSON.parse(rawText.slice(firstBrace, lastBrace + 1)) as LlmRoutineProse;
         return {
-          plan: { ...mergeProseOntoPlan(basePlan, parsed), model: formatModelLabel(modelId) },
+          plan: { ...mergeProseOntoPlan(basePlan, parsed), model: MODEL_LABELS[modelId] || modelId },
           fallbackUsed: false,
         };
       }
@@ -200,23 +134,16 @@ export async function getEmergencyAdvisoryResult(
   } All schools should suspend outdoor recreation. High-risk residents must seal room perimeters and run HEPA or DIY box-fan air filtration. Commuters should avoid open-air cycling and switch to underground metro lines.`;
 
   const aiClient = getAiClient();
-  if (!aiClient) {
-    return { advisory: fallbackText, source: 'heuristic', fallbackUsed: false };
-  }
+  if (!aiClient) return { advisory: fallbackText, source: 'heuristic', fallbackUsed: false };
 
-  const prompt = `You are SmogSutra public safety broadcaster. Generate an urgent 2-sentence public safety smog advisory in language "${cleanLang}" for ${zone.zoneName} reporting AQI ${zone.aqi} (PM2.5: ${zone.pm25} ug/m3, boundary inversion: ${zone.inversionRisk}). Focus on masks, indoor sealing, and vulnerable resident welfare. Return ONLY plain text without markdown.`;
+  const prompt = buildAdvisoryPrompt(zone, cleanLang);
 
   for (const modelId of GEMINI_MODELS) {
     try {
-      const model = aiClient.getGenerativeModel({
-        model: modelId,
-        generationConfig: { maxOutputTokens: 250 },
-      });
+      const model = aiClient.getGenerativeModel({ model: modelId, generationConfig: { maxOutputTokens: 250 } });
       const aiResponse = await withTimeout(model.generateContent(prompt), GEMINI_TIMEOUT_MS);
       const text = sanitizeProse(aiResponse.response.text(), 900);
-      if (text) {
-        return { advisory: text, source: 'gemini', fallbackUsed: false };
-      }
+      if (text) return { advisory: text, source: 'gemini', fallbackUsed: false };
     } catch (err) {
       console.error(`[AI ADVISORY LOG] ${modelId} falling back:`, err);
       if (isAuthOrKeyError(err)) break;

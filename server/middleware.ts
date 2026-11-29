@@ -1,36 +1,52 @@
 // ============================================================
 // server/middleware.ts
-// Security headers, dynamic CORS, rate limiters, and error handlers
+// Security headers, CSP, strict request guards, CORS & rate limiting
 // ============================================================
 
 import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import type { Request, Response, NextFunction } from 'express';
+import { isPlainObject } from './validators';
 
 const ALLOWED_ORIGINS = [
   'http://localhost:5173',
   'http://localhost:3001',
   'http://localhost:4173',
-  'https://aeroguard.web.app',
-  'https://aeroguard.firebaseapp.com',
 ];
+
+const isProduction = process.env.NODE_ENV === 'production';
 
 export const helmetMiddleware = helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+      styleSrc: isProduction ? ["'self'"] : ["'self'", "'unsafe-inline'"],
+      fontSrc: ["'self'"],
       imgSrc: ["'self'", 'data:'],
-      connectSrc: ["'self'", 'https://*.googleapis.com', 'http://localhost:*'],
+      connectSrc: isProduction ? ["'self'"] : ["'self'", 'http://localhost:*'],
       objectSrc: ["'none'"],
-      upgradeInsecureRequests: [],
+      frameSrc: ["'none'"],
+      workerSrc: ["'none'"],
+      baseUri: ["'none'"],
+      formAction: ["'none'"],
+      frameAncestors: ["'none'"],
+      upgradeInsecureRequests: isProduction ? [] : null,
     },
   },
-  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  frameguard: { action: 'deny' },
+  referrerPolicy: { policy: 'no-referrer' },
+  crossOriginResourcePolicy: { policy: 'same-origin' },
 });
+
+export function securityHeadersMiddleware(_req: Request, res: Response, next: NextFunction): void {
+  res.setHeader(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=()'
+  );
+  next();
+}
 
 export const corsMiddleware = cors({
   origin: (origin, callback) => {
@@ -52,6 +68,22 @@ export const corsMiddleware = cors({
   allowedHeaders: ['Content-Type'],
   credentials: false,
 });
+
+export function requireJsonContentType(req: Request, res: Response, next: NextFunction): void {
+  if (!req.is('application/json')) {
+    res.status(415).json({ error: 'Content-Type must be application/json.' });
+    return;
+  }
+  next();
+}
+
+export function requirePlainObjectBody(req: Request, res: Response, next: NextFunction): void {
+  if (!isPlainObject(req.body)) {
+    res.status(400).json({ error: 'Request body must be a safe JSON object.' });
+    return;
+  }
+  next();
+}
 
 export const aiRateLimiter = rateLimit({
   windowMs: 60 * 1000,

@@ -1,0 +1,4 @@
+Contact: https://github.com/shreyasibharti78-oss/smogsutra/security/advisories
+Preferred-Languages: en, hi
+Canonical: https://smogsutra.onrender.com/.well-known/security.txt
+Policy: https://github.com/shreyasibharti78-oss/smogsutra/blob/main/SECURITY.md

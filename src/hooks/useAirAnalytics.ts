@@ -5,7 +5,7 @@
 // ============================================================
 
 import { useMemo, useCallback } from 'react';
-import { useAppContext } from '@/context/AppContext';
+import { useAppContext } from '@/context/useAppContext';
 import {
   calculateAQICategory,
   getAQIColor,

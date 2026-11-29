@@ -24,7 +24,17 @@ export interface CommuteRequestPayload {
   currentAQI: number;
 }
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string) || '';
+const API_BASE = typeof import.meta.env.VITE_API_BASE_URL === 'string'
+  ? import.meta.env.VITE_API_BASE_URL
+  : '';
+
+async function readApiErrorMessage(res: Response, fallback: string): Promise<string> {
+  const raw: unknown = await res.json().catch(() => null);
+  if (typeof raw === 'object' && raw !== null && 'error' in raw && typeof raw.error === 'string') {
+    return raw.error;
+  }
+  return fallback;
+}
 
 export const apiService = {
   async fetchHealth(): Promise<{ status: string; uptime: number }> {
@@ -43,8 +53,8 @@ export const apiService = {
     });
 
     if (!res.ok) {
-      const errorData = await res.json().catch(() => ({ error: 'Network error' }));
-      throw new Error(errorData.error || `HTTP ${res.status} failed to generate routine`);
+      const msg = await readApiErrorMessage(res, `HTTP ${res.status} failed to generate routine`);
+      throw new Error(msg);
     }
 
     return (await res.json()) as DailyRoutinePlan;
@@ -58,11 +68,11 @@ export const apiService = {
     });
 
     if (!res.ok) {
-      const errorData = await res.json().catch(() => ({ error: 'Network error' }));
-      throw new Error(errorData.error || `HTTP ${res.status} failed to generate advisory`);
+      const msg = await readApiErrorMessage(res, `HTTP ${res.status} failed to generate advisory`);
+      throw new Error(msg);
     }
 
-    const data = await res.json();
-    return data.advisory as string;
+    const data = (await res.json()) as { advisory: string };
+    return data.advisory;
   },
 };

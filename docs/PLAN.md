@@ -1,7 +1,7 @@
-# AeroGuard AI - Implementation Plan & Engineering Specifications
+# SmogSutra - Implementation Plan & Engineering Specifications
 
 ## 1. Executive Summary
-AeroGuard AI is an intelligent urban air quality and smog public health assistant designed for high-density metropolitan areas vulnerable to winter temperature inversions, particulate matter accumulation, and traffic emissions.
+SmogSutra is an urban air quality and winter smog public health assistant designed for families and daily commuters vulnerable to winter temperature inversions, particulate matter accumulation, and traffic emissions.
 
 ## 2. Core Feature Pillars
 1. **Hyperlocal Air Quality & Inversion Telemetry**:
@@ -29,7 +29,7 @@ AeroGuard AI is an intelligent urban air quality and smog public health assistan
    - Multilingual emergency broadcast generation in English, Hindi, Arabic, and Spanish.
 
 ## 3. Verification & CI Strategy
-- **Linter**: Oxlint static analysis executed with `--deny-warnings`.
-- **Type Checking**: TypeScript compiler `tsc -b` running in strict mode.
-- **Unit & Integration Tests**: 78 tests covering compute formulas, routing graphs, DOM landmarks, rendering behavior, and HTTP endpoints.
-- **GitHub Actions Pipeline**: Continuous integration on all push and pull request events.
+- **Type Checking**: `tsc -b && tsc --noEmit -p tsconfig.test.json` running in strict mode across source, backend, and tests.
+- **Linter**: `oxlint --deny-warnings` across all 67 files with zero inline suppressions.
+- **Unit & Integration Tests**: 86 tests across 8 Vitest suites covering compute formulas, routing graphs, DOM interactions, rendering behavior, HTTP endpoints, and AI security guards.
+- **GitHub Actions Pipeline**: `ci.yml` (`npm run check`) and `codeql.yml` (CodeQL `security-extended`) on push and pull requests.
